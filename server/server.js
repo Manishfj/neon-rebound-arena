@@ -16,7 +16,7 @@ const rooms=new Map(), clients=new Map();
 const colors=['#54f4ff','#ff4fb8','#a58bff','#ffe27a','#6cff9c','#ff8754','#5d9bff','#ff6c7d','#b7ff4f','#e88cff','#65ffd6','#ffa4df'];
 const code=()=>Math.random().toString(36).slice(2,8).toUpperCase();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function send(c,m){if(c?.readyState===1)c.send(JSON.stringify(m))}
+function send(c,m){const socket=c?.ws||c;if(socket?.readyState===1)socket.send(JSON.stringify(m))}
 function roomFor(c){return c.room?rooms.get(c.room):null}
 function createRoom(privateRoom=false){let id;do{id=code()}while(rooms.has(id));const r={id,private:privateRoom,phase:'lobby',players:new Map(),orbs:[],started:0,ends:0,radius:24,lastOrb:0};rooms.set(id,r);return r}
 function join(c,r){if(!r||r.players.size>=MAX||r.phase!=='lobby'){send(c,{type:'error',message:'Room is full or match already started'});return}if(c.room)leave(c);c.room=r.id;const idx=r.players.size,p={id:c.id,name:c.name,color:colors[idx%colors.length],x:rand(-15,15),z:rand(-15,15),rot:0,hp:100,kills:0,alive:true,mx:0,mz:0,ax:0,az:0,lastShot:0,lastDash:0,shield:0,score:0};r.players.set(c.id,p);c.player=p;send(c,{type:'joined',roomId:r.id,message:r.private?'Private room created. Share this code.':'Searching for rivals…'});broadcast(r);if(r.players.size>=2){if(r.startTimer)clearTimeout(r.startTimer);r.startTimer=setTimeout(()=>start(r),3500)}else{r.startTimer=setTimeout(()=>{if(r.players.size>=2)start(r);else broadcast(r)},18000)}}
